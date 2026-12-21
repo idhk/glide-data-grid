@@ -10,11 +10,23 @@
     "main": "dist/cjs/index.js",
     "module": "dist/esm/index.js",
     "types": "dist/dts/index.d.ts",
+    "typesVersions": {
+        "*": {
+            "core": [
+                "./dist/dts/core.d.ts"
+            ]
+        }
+    },
     "exports": {
         ".": {
             "types": "./dist/dts/index.d.ts",
             "import": "./dist/esm/index.js",
             "require": "./dist/cjs/index.js"
+        },
+        "./core": {
+            "types": "./dist/dts/core.d.ts",
+            "import": "./dist/esm/core.js",
+            "require": "./dist/cjs/core.js"
         },
         "./dist/index.css": {
             "import": "./dist/index.css",
@@ -67,6 +79,14 @@
         "react": "^16.12.0 || 17.x || 18.x || 19.x",
         "react-dom": "^16.12.0 || 17.x || 18.x || 19.x",
         "react-responsive-carousel": "^3.2.7"
+    },
+    "peerDependenciesMeta": {
+        "marked": {
+            "optional": true
+        },
+        "react-responsive-carousel": {
+            "optional": true
+        }
     },
     "devDependencies": {
         "@babel/cli": "^7.27.2",
