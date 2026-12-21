@@ -127,11 +127,16 @@ const DataGridOverlayEditor: React.FunctionComponent<DataGridOverlayEditorProps>
 
     const onKeyDown = React.useCallback(
         async (event: React.KeyboardEvent) => {
+            // The key belongs to an input method (Chinese, Japanese, Korean...), for example the Enter which picks a
+            // candidate. Safari reports that Enter after the composition ended, only the key code tells.
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+
             let save = false;
+            let movement: [-1 | 0 | 1, -1 | 0 | 1];
             if (event.key === "Escape") {
                 event.stopPropagation();
                 event.preventDefault();
-                customMotion.current = [0, 0];
+                movement = [0, 0];
             } else if (
                 event.key === "Enter" &&
                 // The shift key is reserved for multi-line editing
@@ -140,18 +145,23 @@ const DataGridOverlayEditor: React.FunctionComponent<DataGridOverlayEditorProps>
             ) {
                 event.stopPropagation();
                 event.preventDefault();
-                customMotion.current = [0, 1];
+                movement = [0, 1];
                 save = true;
             } else if (event.key === "Tab") {
                 event.stopPropagation();
                 event.preventDefault();
-                customMotion.current = [event.shiftKey ? -1 : 1, 0];
+                movement = [event.shiftKey ? -1 : 1, 0];
                 save = true;
+            } else {
+                // Any other key must not schedule a finish. Its timer would run before the one of an Enter that follows
+                // immediately (fast typing on a busy page, a scanner) and end the edit without saving it.
+                return;
             }
+            customMotion.current = movement;
 
             window.setTimeout(() => {
-                if (!finished.current && customMotion.current !== undefined) {
-                    onFinishEditing(save ? tempValue : undefined, customMotion.current);
+                if (!finished.current) {
+                    onFinishEditing(save ? tempValue : undefined, movement);
                     finished.current = true;
                 }
             }, 0);
