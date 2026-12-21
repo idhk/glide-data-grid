@@ -8,6 +8,7 @@ import range from "lodash/range.js";
 import debounce from "lodash/debounce.js";
 import {
     type EditableGridCell,
+    type GridAccessibility,
     type GridCell,
     GridCellKind,
     type GridSelection,
@@ -131,6 +132,7 @@ type Props = Partial<
         | "getCellRenderer"
         | "getCellsForSelection"
         | "getRowThemeOverride"
+        | "accessibility"
         | "gridRef"
         | "groupHeaderHeight"
         | "headerHeight"
@@ -472,6 +474,13 @@ export interface DataEditorProps extends Props, Pick<DataGridSearchProps, "image
      */
     readonly getRowThemeOverride?: (row: number, groupRow: number, contentRow: number) => Partial<Theme> | undefined;
 
+    /**
+     * Names the grid and describes its rows to assistive technology. Memoize it, a new value rebuilds the accessibility
+     * tree. A single cell is described by the `accessibility` field of its content.
+     * @group Advanced
+     */
+    readonly accessibility?: GridAccessibility;
+
     /** Callback for providing a custom editor for a cell.
      * @group Editing
      */
@@ -793,6 +802,7 @@ const DataEditorImpl: React.ForwardRefRenderFunction<DataEditorRef, DataEditorPr
     const {
         imageEditorOverride,
         getRowThemeOverride: getRowThemeOverrideIn,
+        accessibility,
         markdownDivCreateNode,
         width,
         height,
@@ -4229,6 +4239,7 @@ const DataEditorImpl: React.ForwardRefRenderFunction<DataEditorRef, DataEditorPr
                     fixedShadowX={fixedShadowX}
                     fixedShadowY={fixedShadowY}
                     getRowThemeOverride={getRowThemeOverride}
+                    accessibility={accessibility}
                     headerIcons={headerIcons}
                     imageWindowLoader={imageWindowLoader}
                     initialSize={initialSize}

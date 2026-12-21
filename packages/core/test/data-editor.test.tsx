@@ -5012,4 +5012,52 @@ describe("data-editor", () => {
             expect(onCellEdited).toHaveBeenCalledWith([1, 1], expect.objectContaining({ data: "你好" }));
         });
     });
+
+    describe("accessibility", () => {
+        test("describes the grid, its rows and its cells", () => {
+            vi.useFakeTimers();
+            render(
+                <DataEditor
+                    {...basicProps}
+                    accessibility={{
+                        label: "Bookings",
+                        role: "treegrid",
+                        getRow: row => (row === 0 ? { level: 1, expanded: true } : { level: 2 }),
+                    }}
+                    getCellContent={cell => ({
+                        ...basicProps.getCellContent(cell),
+                        ...(cell[0] === 1 && cell[1] === 1
+                            ? { accessibility: { label: "Amount 12", description: "Too low", invalid: true } }
+                            : {}),
+                    })}
+                />,
+                { wrapper: Context }
+            );
+            prep(false);
+
+            const grid = screen.getByRole("treegrid", { name: "Bookings", hidden: true });
+            const group = grid.querySelector("[aria-rowindex='2']");
+            expect(group?.getAttribute("aria-level")).toBe("1");
+            expect(group?.getAttribute("aria-expanded")).toBe("true");
+            const row = grid.querySelector("[aria-rowindex='3']");
+            expect(row?.getAttribute("aria-level")).toBe("2");
+            expect(row?.hasAttribute("aria-expanded")).toBe(false);
+
+            const cell = row?.querySelector("[aria-colindex='2']");
+            expect(cell?.getAttribute("aria-label")).toBe("Amount 12");
+            expect(cell?.getAttribute("aria-description")).toBe("Too low");
+            expect(cell?.getAttribute("aria-invalid")).toBe("true");
+            expect(row?.querySelector("[aria-colindex='3']")?.hasAttribute("aria-invalid")).toBe(false);
+        });
+
+        test("stays a plain grid by default", () => {
+            vi.useFakeTimers();
+            render(<DataEditor {...basicProps} />, { wrapper: Context });
+            prep(false);
+
+            const grid = screen.getByRole("grid", { hidden: true });
+            expect(grid.hasAttribute("aria-label")).toBe(false);
+            expect(grid.querySelector("[aria-level]")).toBeNull();
+        });
+    });
 });
