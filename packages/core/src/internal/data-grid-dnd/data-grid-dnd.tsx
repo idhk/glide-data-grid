@@ -394,6 +394,7 @@ const DataGridDnd: React.FunctionComponent<DataGridDndProps> = p => {
             getCellRenderer={p.getCellRenderer}
             getGroupDetails={p.getGroupDetails}
             getRowThemeOverride={p.getRowThemeOverride}
+            accessibility={p.accessibility}
             groupHeaderHeight={p.groupHeaderHeight}
             headerHeight={p.headerHeight}
             headerIcons={p.headerIcons}

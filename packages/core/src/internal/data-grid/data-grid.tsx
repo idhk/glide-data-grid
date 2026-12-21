@@ -13,6 +13,7 @@ import {
     GridCellKind,
     type Rectangle,
     type GridSelection,
+    type GridAccessibility,
     type InnerGridCell,
     InnerGridCellKind,
     CompactSelection,
@@ -122,6 +123,7 @@ export interface DataGridProps {
      * @group Style
      */
     readonly getRowThemeOverride: GetRowThemeCallback | undefined;
+    readonly accessibility?: GridAccessibility;
     /**
      * Emitted when a header menu disclosure indicator is clicked.
      * @group Events
@@ -348,6 +350,7 @@ const DataGrid: React.ForwardRefRenderFunction<DataGridRef, DataGridProps> = (p,
         rows,
         getCellContent,
         getRowThemeOverride,
+        accessibility,
         onHeaderMenuClick,
         onHeaderIndicatorClick,
         enableGroups,
@@ -1759,10 +1762,16 @@ const DataGrid: React.ForwardRefRenderFunction<DataGridRef, DataGridProps> = (p,
                 focusElement(null);
             }
 
+            const getRowAria = (row: number) => {
+                const info = accessibility?.getRow?.(row);
+                return { "aria-level": info?.level, "aria-expanded": info?.expanded };
+            };
+
             return (
                 <table
                     key="access-tree"
-                    role="grid"
+                    role={accessibility?.role ?? "grid"}
+                    aria-label={accessibility?.label}
                     aria-rowcount={rows + 1}
                     aria-multiselectable="true"
                     aria-colcount={mappedColumns.length + colOffset}>
@@ -1788,6 +1797,7 @@ const DataGrid: React.ForwardRefRenderFunction<DataGridRef, DataGridProps> = (p,
                         {visibleRows.map(row => (
                             <tr
                                 role="row"
+                                {...getRowAria(row)}
                                 aria-selected={selection.rows.hasIndex(row)}
                                 key={row}
                                 aria-rowindex={row + 2}>
@@ -1813,6 +1823,9 @@ const DataGrid: React.ForwardRefRenderFunction<DataGridRef, DataGridProps> = (p,
                                             aria-readonly={
                                                 isInnerOnlyCell(cellContent) || !isReadWriteCell(cellContent)
                                             }
+                                            aria-label={cellContent.accessibility?.label}
+                                            aria-description={cellContent.accessibility?.description}
+                                            aria-invalid={cellContent.accessibility?.invalid}
                                             id={id}
                                             data-testid={id}
                                             onClick={() => {
@@ -1871,6 +1884,7 @@ const DataGrid: React.ForwardRefRenderFunction<DataGridRef, DataGridProps> = (p,
             onKeyDown,
             getBoundsForItem,
             onCellFocused,
+            accessibility,
         ],
         200
     );

@@ -4,6 +4,7 @@ import { render, fireEvent, screen, act, createEvent } from "@testing-library/re
 import {
     CompactSelection,
     DataEditor,
+    type DataEditorProps,
     type GridCell,
     GridCellKind,
     isSizedGridColumn,
@@ -4940,6 +4941,123 @@ describe("data-editor", () => {
             columns: CompactSelection.empty(),
             rows: CompactSelection.fromSingleSelection([1, 5]),
             current: undefined,
+        });
+    });
+
+    describe("finishing an edit", () => {
+        const startEditing = async (props: Partial<DataEditorProps>) => {
+            vi.useFakeTimers();
+            render(<EventedDataEditor {...basicProps} {...props} />, { wrapper: Context });
+            prep();
+            const canvas = screen.getByTestId("data-grid-canvas");
+            sendClick(canvas, { clientX: 300, clientY: 36 + 32 + 16 });
+            fireEvent.keyDown(canvas, { keyCode: 74, key: "j" });
+            await act(() => new Promise(r => window.setTimeout(r, 500)));
+            vi.useFakeTimers();
+            return screen.getByDisplayValue("j");
+        };
+
+        test("saves when Enter follows another key before its timer ran", async () => {
+            const onCellEdited = vi.fn();
+            const editor = await startEditing({ onCellEdited });
+
+            // Both keys arrive while the main thread is busy, so no timer runs in between.
+            fireEvent.keyDown(editor, { key: "k", keyCode: 75 });
+            fireEvent.change(editor, { target: { value: "jk" } });
+            fireEvent.keyDown(editor, { key: "Enter", keyCode: 13 });
+            act(() => {
+                vi.runAllTimers();
+            });
+
+            expect(onCellEdited).toHaveBeenCalledTimes(1);
+            expect(onCellEdited).toHaveBeenCalledWith([1, 1], expect.objectContaining({ data: "jk" }));
+        });
+
+        test("still discards on Escape", async () => {
+            const onCellEdited = vi.fn();
+            const editor = await startEditing({ onCellEdited });
+
+            fireEvent.change(editor, { target: { value: "jk" } });
+            fireEvent.keyDown(editor, { key: "Escape", keyCode: 27 });
+            act(() => {
+                vi.runAllTimers();
+            });
+
+            expect(onCellEdited).not.toHaveBeenCalled();
+            expect(screen.queryByDisplayValue("jk")).toBeNull();
+        });
+
+        test.each([
+            ["while composing", { isComposing: true, keyCode: 229 }],
+            ["reported after the composition ended (Safari)", { isComposing: false, keyCode: 229 }],
+        ])("leaves the Enter of an input method alone, %s", async (_name, init) => {
+            const onCellEdited = vi.fn();
+            const editor = await startEditing({ onCellEdited });
+
+            fireEvent.change(editor, { target: { value: "nihao" } });
+            fireEvent.keyDown(editor, { key: "Enter", ...init });
+            act(() => {
+                vi.runAllTimers();
+            });
+
+            expect(onCellEdited).not.toHaveBeenCalled();
+            expect(screen.getByDisplayValue("nihao")).toBe(editor);
+
+            fireEvent.change(editor, { target: { value: "你好" } });
+            fireEvent.keyDown(editor, { key: "Enter", keyCode: 13 });
+            act(() => {
+                vi.runAllTimers();
+            });
+
+            expect(onCellEdited).toHaveBeenCalledWith([1, 1], expect.objectContaining({ data: "你好" }));
+        });
+    });
+
+    describe("accessibility", () => {
+        test("describes the grid, its rows and its cells", () => {
+            vi.useFakeTimers();
+            render(
+                <DataEditor
+                    {...basicProps}
+                    accessibility={{
+                        label: "Bookings",
+                        role: "treegrid",
+                        getRow: row => (row === 0 ? { level: 1, expanded: true } : { level: 2 }),
+                    }}
+                    getCellContent={cell => ({
+                        ...basicProps.getCellContent(cell),
+                        ...(cell[0] === 1 && cell[1] === 1
+                            ? { accessibility: { label: "Amount 12", description: "Too low", invalid: true } }
+                            : {}),
+                    })}
+                />,
+                { wrapper: Context }
+            );
+            prep(false);
+
+            const grid = screen.getByRole("treegrid", { name: "Bookings", hidden: true });
+            const group = grid.querySelector("[aria-rowindex='2']");
+            expect(group?.getAttribute("aria-level")).toBe("1");
+            expect(group?.getAttribute("aria-expanded")).toBe("true");
+            const row = grid.querySelector("[aria-rowindex='3']");
+            expect(row?.getAttribute("aria-level")).toBe("2");
+            expect(row?.hasAttribute("aria-expanded")).toBe(false);
+
+            const cell = row?.querySelector("[aria-colindex='2']");
+            expect(cell?.getAttribute("aria-label")).toBe("Amount 12");
+            expect(cell?.getAttribute("aria-description")).toBe("Too low");
+            expect(cell?.getAttribute("aria-invalid")).toBe("true");
+            expect(row?.querySelector("[aria-colindex='3']")?.hasAttribute("aria-invalid")).toBe(false);
+        });
+
+        test("stays a plain grid by default", () => {
+            vi.useFakeTimers();
+            render(<DataEditor {...basicProps} />, { wrapper: Context });
+            prep(false);
+
+            const grid = screen.getByRole("grid", { hidden: true });
+            expect(grid.hasAttribute("aria-label")).toBe(false);
+            expect(grid.querySelector("[aria-level]")).toBeNull();
         });
     });
 });

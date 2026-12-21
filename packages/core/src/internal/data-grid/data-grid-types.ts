@@ -308,7 +308,33 @@ export function isRectangleEqual(a: Rectangle | undefined, b: Rectangle | undefi
 export type CellActivationBehavior = "double-click" | "single-click" | "second-click";
 
 /** @category Cells */
+/** What assistive technology is told about a cell beyond its text. */
+export interface CellAccessibility {
+    /** Read instead of the text of the cell, for a cell whose drawing says more than its data. */
+    readonly label?: string;
+    /** Read after the text of the cell, for example why its value is invalid. */
+    readonly description?: string;
+    readonly invalid?: boolean;
+}
+
+/** What assistive technology is told about a row, for rows which form a tree. */
+export interface RowAccessibility {
+    /** The depth of the row, starting at 1. */
+    readonly level?: number;
+    /** Leave undefined for a row which can not be expanded. */
+    readonly expanded?: boolean;
+}
+
+/** What assistive technology is told about the grid. */
+export interface GridAccessibility {
+    readonly label?: string;
+    /** Use `treegrid` when `getRow` returns levels. */
+    readonly role?: "grid" | "treegrid";
+    readonly getRow?: (row: number) => RowAccessibility | undefined;
+}
+
 export interface BaseGridCell {
+    readonly accessibility?: CellAccessibility;
     readonly allowOverlay: boolean;
     readonly lastUpdated?: number;
     readonly style?: "normal" | "faded";

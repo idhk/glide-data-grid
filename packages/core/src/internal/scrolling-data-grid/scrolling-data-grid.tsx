@@ -287,6 +287,7 @@ const GridScroller: React.FunctionComponent<ScrollingDataGridProps> = p => {
                 getCellRenderer={p.getCellRenderer}
                 getGroupDetails={p.getGroupDetails}
                 getRowThemeOverride={p.getRowThemeOverride}
+                accessibility={p.accessibility}
                 groupHeaderHeight={p.groupHeaderHeight}
                 headerHeight={p.headerHeight}
                 highlightRegions={p.highlightRegions}
